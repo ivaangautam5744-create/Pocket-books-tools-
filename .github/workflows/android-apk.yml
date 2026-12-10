@@ -22,16 +22,21 @@ jobs:
         shell: bash
         run: |
           set -e
-          DIR=$(find . -name settings.gradle.kts -not -path "./source/*" -not -path "*/build/*" | head -n 1 | xargs -r dirname)
+          DIR=$(find . \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -not -path "./source/*" -not -path "*/build/*" | head -n 1 | xargs -r dirname)
           if [ -z "$DIR" ]; then
             ZIP=$(find . -maxdepth 3 -name "*.zip" | sort -r | head -n 1)
             if [ -z "$ZIP" ]; then echo "Project ZIP ya folder nahi mila"; exit 1; fi
             echo "Using ZIP: $ZIP"
             rm -rf source && mkdir source
             unzip -q "$ZIP" -d source
-            DIR=$(find source -name settings.gradle.kts -not -path "*/build/*" | head -n 1 | xargs -r dirname)
+            DIR=$(find source \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -not -path "*/build/*" | head -n 1 | xargs -r dirname)
           fi
-          if [ -z "$DIR" ]; then echo "settings.gradle.kts nahi mili"; exit 1; fi
+          if [ -z "$DIR" ]; then
+            echo "Project ke andar ki files:"
+            find source -maxdepth 3
+            echo "settings.gradle ya settings.gradle.kts nahi mili"
+            exit 1
+          fi
           echo "Project folder: $DIR"
           echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
 
