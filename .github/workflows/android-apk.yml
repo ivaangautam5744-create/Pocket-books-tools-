@@ -18,26 +18,46 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Find Android project (folder ya ZIP)
+      - name: Find and Unzip Nested Android Project
         shell: bash
         run: |
           set -e
-          DIR=$(find . \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -not -path "./source/*" -not -path "*/build/*" | head -n 1 | xargs -r dirname)
-          if [ -z "$DIR" ]; then
-            ZIP=$(find . -maxdepth 3 -name "*.zip" | sort -r | head -n 1)
-            if [ -z "$ZIP" ]; then echo "Project ZIP ya folder nahi mila"; exit 1; fi
-            echo "Using ZIP: $ZIP"
-            rm -rf source && mkdir source
+          rm -rf source && mkdir source
+          ZIP=$(find . -maxdepth 3 -name "*.zip" | sort -r | head -n 1)
+          if [ -n "$ZIP" ]; then
+            echo "Unzipping outer ZIP: $ZIP"
             unzip -q "$ZIP" -d source
-            DIR=$(find source \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -not -path "*/build/*" | head -n 1 | xargs -r dirname)
+          else
+            cp -r ./* source/ 2>/dev/null || true
           fi
+
+          INNER_ZIP=$(find source -maxdepth 3 -name "*.zip" | head -n 1)
+          if [ -n "$INNER_ZIP" ]; then
+            echo "Unzipping inner ZIP: $INNER_ZIP"
+            mkdir -p source/inner
+            unzip -q "$INNER_ZIP" -d source/inner
+          fi
+
+          DIR=$(find source \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -not -path "*/build/*" | head -n 1 | xargs -r dirname)
+
           if [ -z "$DIR" ]; then
-            echo "Project ke andar ki files:"
-            find source -maxdepth 3
-            echo "settings.gradle ya settings.gradle.kts nahi mili"
+            APP_GRADLE=$(find source \( -name "build.gradle.kts" -o -name "build.gradle" \) -path "*/app/*" | head -n 1)
+            if [ -n "$APP_GRADLE" ]; then
+              APP_DIR=$(dirname "$APP_GRADLE")
+              DIR=$(dirname "$APP_DIR")
+              echo 'rootProject.name = "PocketBooksTools"' > "$DIR/settings.gradle"
+              echo 'include(":app")' >> "$DIR/settings.gradle"
+            fi
+          fi
+
+          if [ -z "$DIR" ]; then
+            echo "=== Andar ki files ==="
+            find source -maxdepth 4
+            echo "Android project nahi mila"
             exit 1
           fi
-          echo "Project folder: $DIR"
+
+          echo "Project folder mil gaya: $DIR"
           echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
 
       - name: Setup Gradle 8.10.2
@@ -55,3 +75,4 @@ jobs:
           name: PocketBooksTools-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
