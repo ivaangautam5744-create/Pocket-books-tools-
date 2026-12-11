@@ -5,9 +5,13 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,46 +22,42 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Find and Unzip Nested Android Project
+      - name: Find Android project (folder ya sabse naya ZIP)
         shell: bash
         run: |
           set -e
           rm -rf source && mkdir source
-          ZIP=$(find . -maxdepth 3 -name "*.zip" | sort -r | head -n 1)
-          if [ -n "$ZIP" ]; then
-            echo "Unzipping outer ZIP: $ZIP"
-            unzip -q "$ZIP" -d source
-          else
-            cp -r ./* source/ 2>/dev/null || true
-          fi
 
-          INNER_ZIP=$(find source -maxdepth 3 -name "*.zip" | head -n 1)
-          if [ -n "$INNER_ZIP" ]; then
-            echo "Unzipping inner ZIP: $INNER_ZIP"
-            mkdir -p source/inner
-            unzip -q "$INNER_ZIP" -d source/inner
-          fi
+          # 1) Agar repo me seedha Android project folder hai to wahi use karo
+          DIR=$(find . -type f \( -name settings.gradle.kts -o -name settings.gradle \) \
+                  -not -path "./source/*" -not -path "*/build/*" -not -path "./.git/*" \
+                  | head -n 1 | xargs -r dirname)
 
-          DIR=$(find source \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -not -path "*/build/*" | head -n 1 | xargs -r dirname)
-
+          # 2) Warna ZIP files me se sabse naya (version order) project-wala ZIP lo.
+          #    APK wale ya doosre ZIP chhod diye jaate hain (unme settings.gradle nahi hoti).
           if [ -z "$DIR" ]; then
-            APP_GRADLE=$(find source \( -name "build.gradle.kts" -o -name "build.gradle" \) -path "*/app/*" | head -n 1)
-            if [ -n "$APP_GRADLE" ]; then
-              APP_DIR=$(dirname "$APP_GRADLE")
-              DIR=$(dirname "$APP_DIR")
-              echo 'rootProject.name = "PocketBooksTools"' > "$DIR/settings.gradle"
-              echo 'include(":app")' >> "$DIR/settings.gradle"
-            fi
+            echo "Repo me ye ZIP files mili:"
+            find . -maxdepth 3 -name "*.zip" -not -path "./source/*" -not -path "./.git/*" | sort -V
+            for Z in $(find . -maxdepth 3 -name "*.zip" -not -path "./source/*" -not -path "./.git/*" | sort -rV); do
+              if unzip -l "$Z" | grep -qE "settings\.gradle(\.kts)?$"; then
+                echo "Using ZIP: $Z"
+                unzip -q "$Z" -d source
+                DIR=$(find source -type f \( -name settings.gradle.kts -o -name settings.gradle \) \
+                        -not -path "*/build/*" | head -n 1 | xargs -r dirname)
+                break
+              else
+                echo "Skip (Android project nahi): $Z"
+              fi
+            done
           fi
 
           if [ -z "$DIR" ]; then
-            echo "=== Andar ki files ==="
-            find source -maxdepth 4
-            echo "Android project nahi mila"
+            echo "ERROR: settings.gradle(.kts) nahi mili. Project folder ya project ZIP repo me upload karein."
             exit 1
           fi
 
-          echo "Project folder mil gaya: $DIR"
+          echo "Project folder: $DIR"
+          grep -E "versionName|versionCode" "$DIR/app/build.gradle.kts" 2>/dev/null || true
           echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
 
       - name: Setup Gradle 8.10.2
@@ -75,4 +75,3 @@ jobs:
           name: PocketBooksTools-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
