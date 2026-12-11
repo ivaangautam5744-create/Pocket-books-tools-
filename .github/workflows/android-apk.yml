@@ -1,4 +1,4 @@
-name: Build Pocket Books Tools APK
+name: Build Pocket Books Tools APK (v3.2 Server Library)
 
 on:
   workflow_dispatch:
@@ -22,37 +22,28 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Find Android project (folder ya sabse naya ZIP)
+      - name: Extract v3_2_ServerLibrary project
         shell: bash
         run: |
           set -e
           rm -rf source && mkdir source
 
-          # 1) Agar repo me seedha Android project folder hai to wahi use karo
-          DIR=$(find . -type f \( -name settings.gradle.kts -o -name settings.gradle \) \
-                  -not -path "./source/*" -not -path "*/build/*" -not -path "./.git/*" \
-                  | head -n 1 | xargs -r dirname)
+          ZIP_FILE=$(find . -maxdepth 3 -iname "*v3_2*ServerLibrary*.zip" -not -path "./source/*" -not -path "./.git/*" | head -n 1)
 
-          # 2) Warna ZIP files me se sabse naya (version order) project-wala ZIP lo.
-          #    APK wale ya doosre ZIP chhod diye jaate hain (unme settings.gradle nahi hoti).
-          if [ -z "$DIR" ]; then
-            echo "Repo me ye ZIP files mili:"
-            find . -maxdepth 3 -name "*.zip" -not -path "./source/*" -not -path "./.git/*" | sort -V
-            for Z in $(find . -maxdepth 3 -name "*.zip" -not -path "./source/*" -not -path "./.git/*" | sort -rV); do
-              if unzip -l "$Z" | grep -qE "settings\.gradle(\.kts)?$"; then
-                echo "Using ZIP: $Z"
-                unzip -q "$Z" -d source
-                DIR=$(find source -type f \( -name settings.gradle.kts -o -name settings.gradle \) \
-                        -not -path "*/build/*" | head -n 1 | xargs -r dirname)
-                break
-              else
-                echo "Skip (Android project nahi): $Z"
-              fi
-            done
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: PocketBooksTools_v3_2_ServerLibrary.zip nahi mili."
+            exit 1
           fi
 
+          echo "Using ZIP: $ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d source
+
+          DIR=$(find source -type f \( -name settings.gradle.kts -o -name settings.gradle \) \
+                  -not -path "*/build/*" | head -n 1 | xargs -r dirname)
+
           if [ -z "$DIR" ]; then
-            echo "ERROR: settings.gradle(.kts) nahi mili. Project folder ya project ZIP repo me upload karein."
+            echo "ERROR: settings.gradle(.kts) nahi mili. Check karein ki ZIP ke andar Android project hai ya HTML/web files."
+            ls -la source
             exit 1
           fi
 
@@ -67,11 +58,16 @@ jobs:
 
       - name: Build Debug APK
         working-directory: ${{ env.PROJECT_DIR }}
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+        run: |
+          if [ -x "./gradlew" ]; then
+            ./gradlew --no-daemon --stacktrace :app:assembleDebug
+          else
+            gradle --no-daemon --stacktrace :app:assembleDebug
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PocketBooksTools-APK
+          name: PocketBooksTools-v3_2_ServerLibrary-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
