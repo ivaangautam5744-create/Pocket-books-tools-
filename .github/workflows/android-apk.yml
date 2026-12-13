@@ -1,4 +1,4 @@
-name: Build Pocket Books Tools APK (v3.2 Server Library)
+name: Build Pocket Books Tools APK (v3.4)
 
 on:
   workflow_dispatch:
@@ -22,33 +22,39 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract v3_2_ServerLibrary project
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Locate or Extract v3.4 Project
         shell: bash
         run: |
           set -e
           rm -rf source && mkdir source
 
-          ZIP_FILE=$(find . -maxdepth 3 -iname "*v3_2*ServerLibrary*.zip" -not -path "./source/*" -not -path "./.git/*" | head -n 1)
+          # Pehle v3.4 ZIP dhundhega, nahi to koi bhi PocketBooksTools ZIP
+          ZIP_FILE=$(find . -maxdepth 3 \( -iname "*v3_4*.zip" -o -iname "*v3.4*.zip" -o -iname "*PocketBooksTools*.zip" \) \
+            -not -path "./source/*" -not -path "./.git/*" | sort -r | head -n 1)
 
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: PocketBooksTools_v3_2_ServerLibrary.zip nahi mili."
-            exit 1
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Using ZIP: $ZIP_FILE"
+            unzip -q "$ZIP_FILE" -d source
+            SEARCH_ROOT="source"
+          else
+            echo "Koi ZIP file nahi mili, direct repository folder check kar rahe hain..."
+            SEARCH_ROOT="."
           fi
 
-          echo "Using ZIP: $ZIP_FILE"
-          unzip -q "$ZIP_FILE" -d source
-
-          DIR=$(find source -type f \( -name settings.gradle.kts -o -name settings.gradle \) \
-                  -not -path "*/build/*" | head -n 1 | xargs -r dirname)
+          DIR=$(find "$SEARCH_ROOT" -type f \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
+            -not -path "*/build/*" -not -path "./.git/*" | head -n 1 | xargs -r dirname)
 
           if [ -z "$DIR" ]; then
-            echo "ERROR: settings.gradle(.kts) nahi mili. Check karein ki ZIP ke andar Android project hai ya HTML/web files."
-            ls -la source
+            echo "ERROR: settings.gradle(.kts) nahi mili. Check karein ki repo mein v3.4 ZIP ya Android project files maujood hain."
+            ls -la
             exit 1
           fi
 
           echo "Project folder: $DIR"
-          grep -E "versionName|versionCode" "$DIR/app/build.gradle.kts" 2>/dev/null || true
+          grep -E "versionName|versionCode" "$DIR/app/build.gradle.kts" "$DIR/app/build.gradle" 2>/dev/null || true
           echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
 
       - name: Setup Gradle 8.10.2
@@ -59,15 +65,16 @@ jobs:
       - name: Build Debug APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
-          if [ -x "./gradlew" ]; then
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
             ./gradlew --no-daemon --stacktrace :app:assembleDebug
           else
             gradle --no-daemon --stacktrace :app:assembleDebug
           fi
 
-      - name: Upload APK
+      - name: Upload v3.4 APK
         uses: actions/upload-artifact@v4
         with:
-          name: PocketBooksTools-v3_2_ServerLibrary-APK
+          name: PocketBooksTools-v3_4-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
