@@ -1,0 +1,10 @@
+Pocket Books Tools v3.0 (includes v2.6 - v2.9)
+
+Problem: a book (e.g. Alice's Adventures) stayed on "Loading..." for a very long time.
+1. Android download and browser download now run at the same time; the first answer wins.
+2. A book must load within 45 seconds; otherwise the failure card appears.
+3. The failure card now runs the internet check by itself, so the real reason (and the Android
+   network log) is on screen without pressing anything.
+4. The "starter pack" download (Library) pauses while a book is open.
+
+Not verified: Gradle build and a real phone.

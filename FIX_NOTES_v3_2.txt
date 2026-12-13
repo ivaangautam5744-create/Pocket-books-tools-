@@ -1,0 +1,9 @@
+Pocket Books Tools v3.2 (includes v2.6 - v3.1)
+
+New: "My server library". Settings (bottom) has a box for the link of your catalog.json
+(GitHub raw link or any cloud storage link). Books in it appear on Home and open in the app.
+PDF books open in the in-app PDF reader and can be saved to the Library (offline).
+See pocketbooks-server/README.txt (separate zip) for the folder layout.
+Optional: set DEFAULT_CATALOG in index.html to build the link into the app.
+
+Not verified: Gradle build and a real phone. Tested with a mocked catalog in a desktop browser.

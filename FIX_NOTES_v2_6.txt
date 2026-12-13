@@ -1,0 +1,17 @@
+Pocket Books Tools v2.6 - Books list / download fix
+
+Problem (from phone screenshots):
+- Category screens (e.g. Popular) stayed on grey empty boxes for a very long time.
+- NCERT PDF download showed "PDF download failed".
+- Some books showed "check internet".
+
+Fixes:
+1. Category screen now shows the built-in books immediately; online books are added when they arrive.
+2. Gutendex pages load 4 at a time (was 20 pages one after another).
+3. Shorter waits (native 8 s connect), and if the Android-side fetch fails 3 times it is switched off for 60 s so the WebView loads directly.
+4. Android-side fetch now hands HTTP errors (4xx/5xx) back to the WebView instead of passing the error on.
+5. Gutenberg text has 2 extra fallback URLs; no useless proxy retries after a 404.
+6. PDF download: sends the page's Referer and User-Agent, retries .nic.in / .gov.in sites whose certificate chain is incomplete (hostname is still checked), verifies the file really is a PDF, and the error toast now names the actual reason.
+7. Settings -> "Internet check" now also prints an "Android network log".
+
+Not verified: Gradle build and a real phone (only the web part was tested in a desktop browser with mocked servers).

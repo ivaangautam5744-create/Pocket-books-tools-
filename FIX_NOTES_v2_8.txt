@@ -1,0 +1,11 @@
+Pocket Books Tools v2.8 (includes v2.6 and v2.7)
+
+1. New download path: Android downloads book text / catalogue data itself and hands it to the app,
+   so the browser's CORS rules cannot block it. It is tried first; the old path is the fallback.
+2. Books in every category that have no fixed Gutenberg number (most of History, Politics, Economics,
+   Science, Philosophy, Poetry, Biography...) are now also searched on gutenberg.org itself when
+   Gutendex cannot find them.
+3. Library: trash button on every saved book and every saved PDF (confirm box now works).
+4. Settings -> Internet check prints an "Android network log" with the real error if something fails.
+
+Not verified: Gradle build and a real phone. Web part tested in a desktop browser with mocked servers.

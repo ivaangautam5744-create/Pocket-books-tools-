@@ -1,0 +1,8 @@
+Pocket Books Tools v2.9 (includes v2.6, v2.7, v2.8)
+
+Covers: Hindi, Comics, Adventure, Mystery and Religion books had no cover picture in the app's data, so
+they showed only a coloured card. The app now looks the cover up on Open Library (by English title in
+brackets, or the Hindi title) when the card comes into view, and remembers it on the phone.
+If Open Library has no cover for a book, the coloured title card stays.
+
+Not verified: Gradle build and a real phone. Tested in a desktop browser with a mocked Open Library.

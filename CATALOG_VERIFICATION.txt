@@ -1,0 +1,14 @@
+POCKET BOOKS TOOLS — CATALOG AND FULL-TEXT VERIFICATION NOTES (v2.1)
+
+Important distinction:
+- A catalogue entry is not the same as a complete, readable book.
+- A download URL is not proof that the downloaded file is complete.
+- The app now labels catalogue records as not-yet-fetched and does not claim that a 1,500-character text is a complete printed edition.
+- Project Gutenberg downloads are marked source-bounded only when both the Gutenberg START and END markers are present in the downloaded text.
+- Wikisource/Archive.org text can be saved for offline reading when retrieved, but the app labels edition completeness as not independently verified unless the source itself provides a reliable complete-work boundary.
+
+The app requests up to 200 catalogue results per category where the source API and category filter return enough records. This is a target, not a promise that 200 complete books exist for every category. Some shelves (especially Hindi, Comics, narrowly defined subjects, and categories with copyright-restricted modern works) may return fewer public full-text works.
+
+Copyright and territorial status must be checked before redistributing any text. Project Gutenberg states that its US public-domain status does not automatically determine status in every country. The app should prefer linking to the source and downloading only material whose rights permit the user's intended use.
+
+No real Android device test or APK build is claimed by this project update.

@@ -1,0 +1,7 @@
+Pocket Books Tools v3.1 (includes v2.6 - v3.0)
+
+Settings tab (scroll to the bottom) now has "Network check". It tests Gutenberg, Gutendex, Archive.org,
+Wikisource, Open Library and NCERT twice each (through Android and through the browser part) and shows
+the exact error. Take a screenshot of the result.
+
+Not verified: Gradle build and a real phone.
